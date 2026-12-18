@@ -1,0 +1,73 @@
+<div *ngIf="vista==='login'" class="login-screen">
+  <div class="login-top"><h1>AppCitas</h1><p>Welcome back! Log in to continue.</p></div>
+  <div class="login-card">
+    <h2>{{ modoLogin === 'login' ? 'Login' : 'Sign up' }}</h2>
+    <label>Email</label><input type="email" [(ngModel)]="emailLogin" placeholder="tu@correo.com">
+    <label>Password</label>
+    <div class="pass-box"><input [type]="mostrarPassword ? 'text' : 'password'" [(ngModel)]="passwordLogin" placeholder="********"><span (click)="mostrarPassword = !mostrarPassword">{{ mostrarPassword ? 'Ver' : 'Ocultar' }}</span></div>
+    <p class="forgot" *ngIf="modoLogin==='login'">Forgot password?</p>
+    <button class="btn-login" (click)="hacerLogin()">{{ modoLogin === 'login' ? 'Login' : 'Crear Cuenta' }}</button>
+    <div class="or"><span></span> Or <span></span></div>
+    <div class="socials"><div class="soc">f</div><div class="soc">G</div><div class="soc"></div></div>
+    <p class="signup-text">{{ modoLogin === 'login' ? "Don't have an account?" : '¿Ya tienes cuenta?' }} <b (click)="modoLogin = modoLogin==='login' ? 'signup' : 'login'">{{ modoLogin === 'login' ? 'Sign up' : 'Login' }}</b></p>
+  </div>
+</div>
+
+<div *ngIf="vista!=='login'" class="page">
+  <div class="top-bar"><span>{{ usuarioActual }}</span><button class="mini" (click)="cerrarSesion()">Cerrar sesión</button></div>
+  <header *ngIf="vista==='inicio'">
+    <h1>📅 AppCitas</h1><p>Reserva tu cita fácil</p>
+    <div class="menu"><button (click)="vista='inicio'">🏠 Inicio</button><button (click)="irAMiNegocio()">➕ Mi Negocio</button><button (click)="vista='mis-citas'">📅 Mis Citas ({{citas.length}})</button></div>
+  </header>
+
+  <div *ngIf="vista==='inicio'">
+    <div class="filtros"><button *ngFor="let t of tiposDisponibles" (click)="filtroTipo=t" [class.activo]="filtroTipo===t">{{t}}</button></div>
+    <div *ngIf="negociosFiltrados.length===0" class="vacio">No hay negocios todavía. ¡Crea el primero!</div>
+    <div *ngFor="let n of negociosFiltrados; let i=index" class="card">
+      <img *ngIf="n.foto" [src]="n.foto" class="foto-negocio">
+      <h2>{{n.nombreNegocio}}</h2><span class="tipo">{{n.tipo}}</span><p>{{n.bio}}</p><p>🕒 {{n.horaApertura}} - {{n.horaCierre}} | {{n.activo ? '🟢 Abierto' : '🔴 Cerrado'}}</p>
+      <div *ngFor="let s of n.servicios" class="servicio"><span>{{s.nombre}}</span><b>RD$ {{s.precio}}</b></div>
+      <button (click)="negocioSeleccionado=i; servicioSeleccionado = n.servicios.length ? n.servicios[0].nombre : ''">Reservar aquí</button>
+      <button class="del" (click)="borrarNegocio(negocios.indexOf(n))">🗑️ Borrar este negocio</button>
+    </div>
+    <div class="form" *ngIf="negociosFiltrados.length>0">
+      <h3>Reservar Cita</h3>
+      <label>Negocio</label><select [(ngModel)]="negocioSeleccionado" (change)="servicioSeleccionado = negociosFiltrados[negocioSeleccionado]?.servicios[0]?.nombre || ''"><option *ngFor="let n of negociosFiltrados; let i=index" [value]="i">{{n.nombreNegocio}}</option></select>
+      <label>Tu Nombre</label><input [(ngModel)]="nombreCliente" placeholder="Tu nombre">
+      <label>Tu Teléfono</label><input [(ngModel)]="telefonoCliente" placeholder="809-000-0000">
+      <label>Servicio</label><select [(ngModel)]="servicioSeleccionado"><option *ngFor="let s of negociosFiltrados[negocioSeleccionado]?.servicios" [value]="s.nombre">{{s.nombre}} - RD$ {{s.precio}}</option></select>
+      <label>Fecha</label><input type="date" [(ngModel)]="fechaCita">
+      <label>Hora</label><select [(ngModel)]="horaCita"><option *ngFor="let h of horas" [value]="h">{{h}}</option></select>
+      <button (click)="reservar()">Confirmar Cita por WhatsApp</button>
+    </div>
+  </div>
+
+  <div *ngIf="vista==='registrar'" class="form">
+    <h2>Registra tu Negocio</h2>
+    <label>Tu Nombre</label><input [(ngModel)]="dueno" placeholder="Tu nombre">
+    <label>Nombre del Negocio</label><input [(ngModel)]="nombreNegocio" placeholder="Ej: Peluquería María">
+    <label>Tipo de Negocio</label><select [(ngModel)]="tipo"><option *ngFor="let t of tipos" [value]="t">{{t}}</option></select>
+    <label>WhatsApp</label><input [(ngModel)]="whatsapp" placeholder="8090000000">
+    <label>Bio</label><input [(ngModel)]="bio" placeholder="Descríbete">
+    <label>Foto del Negocio</label><input type="file" (change)="subirFoto($event,'negocio')">
+    <label>Apertura</label><select [(ngModel)]="horaApertura"><option *ngFor="let h of horas" [value]="h">{{h}}</option></select>
+    <label>Cierre</label><select [(ngModel)]="horaCierre"><option *ngFor="let h of horas" [value]="h">{{h}}</option></select>
+    <button (click)="registrar()">Crear Mi Negocio</button><button (click)="vista='inicio'">Volver</button>
+    <div *ngIf="editando>=0" style="margin-top:20px">
+      <h3>Mis Servicios - {{negocios[editando]?.nombreNegocio}}</h3>
+      <div *ngFor="let s of negocios[editando]?.servicios; let si=index" style="display:flex;gap:5px;align-items:center;margin-bottom:8px">
+        <input [(ngModel)]="s.nombre" style="flex:1;margin:0"><input type="number" [(ngModel)]="s.precio" placeholder="Precio" style="width:90px;margin:0"><button class="del" style="width:40px;margin:0" (click)="borrarServicio(editando, si)">X</button>
+      </div>
+      <button (click)="guardar()">Guardar Precios</button>
+      <label style="margin-top:15px">Agregar Nuevo Servicio</label><input [(ngModel)]="nombreServicio" placeholder="Ej: Lavado + Secado">
+      <label>Precio RD$ - Tú lo pones</label><input type="number" [(ngModel)]="precioServicio" placeholder="0">
+      <label>Foto Servicio</label><input type="file" (change)="subirFoto($event,'servicio')">
+      <button (click)="agregarServicio()">Agregar Servicio</button>
+    </div>
+  </div>
+
+  <div *ngIf="vista==='mis-citas'">
+    <h2>Mis Citas</h2><button (click)="vista='inicio'">Volver</button>
+    <div *ngFor="let c of citas; let i=index" class="card"><b>{{c.negocio}}</b><p>{{c.cliente}} - {{c.servicio}}</p><p>{{c.fecha}} a las {{c.hora}}</p><p>📞 {{c.telefono}}</p><button class="del" (click)="borrarCita(i)">Borrar</button></div>
+  </div>
+</div>
